@@ -1,0 +1,16 @@
+{
+  "name": "Paraclinical Spaced Repetition Tracker",
+  "short_name": "SR Tracker",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F5F7F8",
+  "theme_color": "#0F5C56",
+  "description": "Track study and reviews for Terms 5–8. Installable PWA with offline support and JSON backup.",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='100%25' height='100%25' fill='%230F5C56'/><text x='50%25' y='54%25' font-size='92' text-anchor='middle' fill='%23fff' font-family='Arial,Helvetica,sans-serif' dy='.25em'>SR</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

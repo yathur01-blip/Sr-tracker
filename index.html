@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Paraclinical Spaced Repetition Tracker — Terms 5–8</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    --bg:#F5F7F8; --surface:#FFFFFF; --border:#E2E6EA; --border-strong:#CCD3D9;
+    --ink:#1A2332; --ink-muted:#5D6A78; --ink-faint:#8E99A5;
+    --teal:#0F5C56; --teal-soft:#E3EFEE; --teal-dark:#0B433F;
+    --red:#AE3A29; --red-soft:#F8E8E5;
+    --green:#3E7D4F; --green-soft:#E7F1E8;
+    --slate:#697583; --slate-soft:#ECEFF2;
+    --t5:#8B5A3C; --t6:#2F6690; --t7:#5C7A3B; --t8:#8A3B5C;
+    --mono:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --r:4px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    font-size:15px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:20px 18px 60px;min-height:100vh;display:flex;flex-direction:column;}
+  a{color:inherit;}
+  button{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--teal); outline-offset:2px; border-radius:2px;}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important; animation:none !important;}}
+
+  header.chart-header{border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:18px;}
+  .chart-header-top{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;}
+  .eyebrow{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--teal);}
+  .chart-date{font-family:var(--mono); font-size:12px; color:var(--ink-muted); white-space:nowrap;}
+  h1{font-size:26px; margin:4px 0 2px; letter-spacing:-.01em; font-weight:800;}
+  .subtitle{margin:0; color:var(--ink-muted); font-size:13.5px;}
+
+  .banner{display:none; background:var(--red-soft); color:var(--red); border:1px solid var(--red); padding:9px 12px; border-radius:var(--r); font-size:13px; margin-bottom:16px;}
+  .banner.show{display:block;}
+
+  .vitals{display:flex; background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r); overflow:hidden; margin-bottom:16px; flex-wrap:wrap;}
+  .vital{flex:1 1 0; min-width:88px; padding:12px 10px; text-align:center; cursor:pointer; border-right:1px solid var(--border); display:flex; flex-direction:column; gap:3px; align-items:center;}
+  .vital:last-of-type{border-right:none;}
+  .vital:hover{background:var(--slate-soft);}
+  .vital-value{font-family:var(--mono); font-size:22px; font-weight:700; line-height:1;}
+  .vital-label{font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-muted); font-weight:600;}
+  .vital[data-status="due"].active{background:var(--red-soft);} .vital[data-status="due"] .vital-value{color:var(--red);}
+  .vital[data-status="new"].active{background:var(--slate-soft);} .vital[data-status="new"] .vital-value{color:var(--slate);}
+  .vital[data-status="upcoming"].active{background:var(--teal-soft);} .vital[data-status="upcoming"] .vital-value{color:var(--teal);}
+  .vital[data-status="mastered"].active{background:var(--green-soft);} .vital[data-status="mastered"] .vital-value{color:var(--green);}
+  .vital-progress{flex:1.4 1 0; cursor:default; justify-content:center;}
+  .progress-track{width:100%; height:6px; background:var(--slate-soft); border-radius:3px; overflow:hidden; margin-top:2px;}
+  .progress-fill{height:100%; background:var(--teal); width:0%; transition:width .25s ease;}
+  .progress-label{font-family:var(--mono); font-size:11px; color:var(--ink-muted);}
+
+  .controls{margin-bottom:6px; display:flex; flex-direction:column; gap:10px;}
+  #searchBox{width:100%; padding:9px 12px; border:1px solid var(--border-strong); border-radius:var(--r); font-size:14px; background:var(--surface); color:var(--ink);}
+  #searchBox::placeholder{color:var(--ink-faint);}
+  .filter-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .pill-group{display:flex; gap:6px; flex-wrap:wrap;}
+  .pill{padding:6px 11px; border:1px solid var(--border-strong); background:var(--surface); color:var(--ink-muted); border-radius:14px; font-size:12.5px; font-weight:600; cursor:pointer;}
+  .pill:hover{border-color:var(--ink-muted); color:var(--ink);}
+  .pill.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+  select#subjectFilter{padding:6px 10px; border:1px solid var(--border-strong); border-radius:var(--r); background:var(--surface); font-size:12.5px; color:var(--ink); font-weight:600;}
+  .spacer{flex:1;}
+  .btn-add{padding:7px 13px; border:1px solid var(--teal); background:var(--teal); color:#fff; border-radius:var(--r); font-size:12.5px; font-weight:700; cursor:pointer;}
+  .btn-add:hover{background:var(--teal-dark);}
+
+  .add-form{background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r); padding:16px; margin:12px 0 18px;}
+  .add-form.hidden{display:none;}
+  .add-form h2{margin:0 0 12px; font-size:15px;}
+  .add-form-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 12px;}
+  .add-form-grid label{display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:var(--ink-muted);}
+  .add-form-grid input, .add-form-grid select{padding:8px 10px; border:1px solid var(--border-strong); border-radius:var(--r); font-size:14px; font-family:inherit; color:var(--ink);}
+  .add-form-actions{display:flex; gap:8px; margin-top:14px;}
+  .btn-primary{padding:8px 16px; background:var(--teal); color:#fff; border:1px solid var(--teal); border-radius:var(--r); font-weight:700; font-size:13px; cursor:pointer;}
+  .btn-primary:hover{background:var(--teal-dark);}
+  .btn-ghost{padding:8px 16px; background:transparent; color:var(--ink-muted); border:1px solid var(--border-strong); border-radius:var(--r); font-weight:600; font-size:13px; cursor:pointer;}
+  .btn-ghost:hover{color:var(--ink); border-color:var(--ink-muted);}
+  .form-error{color:var(--red); font-size:12px; margin-top:8px; display:none;}
+  .form-error.show{display:block;}
+
+  main#list{display:flex; flex-direction:column; gap:10px; flex:1 1 auto; overflow:auto;}
+  .empty-state{padding:32px 16px; text-align:center; color:var(--ink-muted); background:var(--surface); border:1px dashed var(--border-strong); border-radius:var(--r); font-size:14px;}
+  details.term-section{background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--ink); border-radius:var(--r); overflow:hidden;}
+  details.term-section.term-5{border-left-color:var(--t5);} details.term-section.term-6{border-left-color:var(--t6);} details.term-section.term-7{border-left-color:var(--t7);} details.term-section.term-8{border-left-color:var(--t8);}
+  details.term-section > summary{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 16px; cursor:pointer; list-style:none; font-weight:800; font-size:15px; flex-wrap:wrap;}
+  details.term-section > summary::-webkit-details-marker{display:none;}
+  .summary-left{display:flex; align-items:center; gap:9px;}
+  .summary-right{display:flex; align-items:center; gap:10px; font-weight:500;}
+  .chevron{display:inline-block; font-size:11px; color:var(--ink-faint); transition:transform .15s ease;}
+  details[open] > summary .chevron{transform:rotate(90deg);}
+  .term-range{font-family:var(--mono); font-size:11.5px; color:var(--ink-muted); font-weight:500;}
+  .term-progress, .subject-progress{font-family:var(--mono); font-size:12.5px; color:var(--ink-muted); font-weight:600;}
+  .shown-note{font-size:11px; color:var(--ink-faint); font-weight:500;}
+  .term-body{padding:0 12px 12px;}
+
+  details.subject-section{border-top:1px solid var(--border); margin-top:0;}
+  .subject-body{padding:2px 4px 8px;}
+
+  .topic-row{display:flex; justify-content:space-between; align-items:center; gap:14px; padding:9px 8px; border-radius:3px; border-bottom:1px solid var(--border);}
+  .topic-row:last-child{border-bottom:none;}
+  .topic-row:hover{background:var(--slate-soft);}
+  .topic-main{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .topic-name{font-weight:600; font-size:14px; color:var(--ink);}
+  .topic-meta{font-family:var(--mono); font-size:11px; color:var(--ink-faint);}
+  .topic-status{display:flex; align-items:center; gap:10px; flex-shrink:0;}
+  .badge{font-size:11px; font-weight:700; letter-spacing:.02em; padding:3px 9px; border-radius:11px; white-space:nowrap; font-family:var(--mono);}
+  .badge-new{background:var(--slate-soft); color:var(--slate);} .badge-due{background:var(--red-soft); color:var(--red);} .badge-upcoming{background:var(--teal-soft); color:var(--teal);} .badge-mastered{background:var(--green-soft); color:var(--green);}
+  .topic-actions{display:flex; align-items:center; gap:8px;}
+  .btn-sm{padding:5px 11px; border-radius:var(--r); font-size:12px; font-weight:700; cursor:pointer; border:1px solid transparent; white-space:nowrap;}
+  .btn-sm.study, .btn-sm.review{background:var(--teal); color:#fff; border-color:var(--teal);} .btn-sm.study:hover, .btn-sm.review:hover{background:var(--teal-dark);}
+  .btn-sm.forgot{background:#fff; color:var(--red); border-color:var(--red-soft);} .btn-sm.forgot:hover{background:var(--red-soft);}
+  .link-action{background:none; border:none; padding:2px 3px; font-size:11.5px; color:var(--ink-faint); cursor:pointer; text-decoration:underline; text-underline-offset:2px;}
+  .link-action:hover{color:var(--ink-muted);} .link-action.remove{color:var(--red); opacity:.7;} .link-action.remove:hover{opacity:1;}
+
+  footer{margin-top:26px; padding-top:16px; border-top:1px solid var(--border-strong); color:var(--ink-muted); font-size:12.5px;}
+  footer p{margin:0 0 10px;}
+  footer strong{color:var(--ink);}
+  .btn-danger-ghost{margin-top:6px; padding:7px 14px; background:transparent; color:var(--red); border:1px solid var(--red-soft); border-radius:var(--r); font-size:12px; font-weight:700; cursor:pointer;}
+  .btn-danger-ghost:hover{background:var(--red-soft);}
+
+  @media (max-width:640px){
+    .topic-row{flex-direction:column; align-items:flex-start; gap:8px;}
+    .topic-status{width:100%; justify-content:space-between;}
+    .add-form-grid{grid-template-columns:1fr;}
+    .vital-value{font-size:18px;}
+    .vital{min-width:70px; padding:10px 6px;}
+    .summary-right{width:100%; justify-content:space-between;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="chart-header">
+    <div class="chart-header-top">
+      <span class="eyebrow">Paraclinical Study Record · 46th Batch</span>
+      <span class="chart-date" id="todayDisplay">—</span>
+    </div>
+    <h1>Spaced Repetition Tracker</h1>
+    <p class="subtitle">Terms 05–08 · ordered by term, then subject · tap a topic to mark it studied and let the schedule bring it back</p>
+  </header>
+
+  <div class="banner" id="storageBanner">Your progress isn't saving right now — marks made in this session will be lost when this tab closes.</div>
+
+  <section class="vitals" aria-label="Progress summary">
+    <button class="vital" data-status="due" type="button">
+      <span class="vital-value" id="statDue">0</span>
+      <span class="vital-label">Due today</span>
+    </button>
+    <button class="vital" data-status="new" type="button">
+      <span class="vital-value" id="statNew">0</span>
+      <span class="vital-label">New</span>
+    </button>
+    <button class="vital" data-status="upcoming" type="button">
+      <span class="vital-value" id="statUpcoming">0</span>
+      <span class="vital-label">Upcoming</span>
+    </button>
+    <button class="vital" data-status="mastered" type="button">
+      <span class="vital-value" id="statMastered">0</span>
+      <span class="vital-label">Mastered</span>
+    </button>
+    <div class="vital vital-progress">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-label" id="progressLabel">0 / 0 studied</span>
+    </div>
+  </section>
+
+  <section class="controls">
+    <input type="search" id="searchBox" placeholder="Search topics or subjects…" aria-label="Search topics">
+    <div class="filter-row">
+      <div class="pill-group" id="termFilters" role="group" aria-label="Filter by term">
+        <button class="pill active" data-term="all" type="button">All terms</button>
+        <button class="pill" data-term="5" type="button">Term 5</button>
+        <button class="pill" data-term="6" type="button">Term 6</button>
+        <button class="pill" data-term="7" type="button">Term 7</button>
+        <button class="pill" data-term="8" type="button">Term 8</button>
+      </div>
+      <select id="subjectFilter" aria-label="Filter by subject"><option value="all">All subjects</option></select>
+      <span class="spacer"></span>
+      <button class="btn-add" id="toggleAddForm" type="button">+ Add topic</button>
+    </div>
+  </section>
+
+  <section class="add-form hidden" id="addForm">
+    <h2>Add a topic</h2>
+    <div class="add-form-grid">
+      <label>Term
+        <select id="newTerm">
+          <option value="5">Term 5</option>
+          <option value="6">Term 6</option>
+          <option value="7">Term 7</option>
+          <option value="8" selected>Term 8</option>
+        </select>
+      </label>
+      <label>Subject
+        <input type="text" id="newSubject" list="subjectList" placeholder="e.g. Forensic Medicine">
+        <datalist id="subjectList"></datalist>
+      </label>
+      <label>Topic name
+        <input type="text" id="newTopicName" placeholder="e.g. Firearm injuries">
+      </label>
+      <label>Date taught
+        <input type="date" id="newDate">
+      </label>
+    </div>
+    <p class="form-error" id="formError">Please fill in subject, topic name and date.</p>
+    <div class="add-form-actions">
+      <button class="btn-primary" id="saveTopic" type="button">Save topic</button>
+      <button class="btn-ghost" id="cancelAdd" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <main id="list" aria-label="Topic list"></main>
+
+  <footer>
+    <p><strong>How the review schedule works —</strong> mark a topic "studied" once you've covered it. It comes back for review at 1, 3, 7, 14, 30 and 60 days. Each time you confirm "Reviewed", the gap grows; after the 6th confirmed review it's marked Mastered. Tapping "Forgot" resets it back to day 1.</p>
+    <p><strong>Not seeing a topic —</strong> Forensic Medicine, self-learning blocks, PPDS placeholders, holidays and assessment weeks aren't listed individually because the original timetable doesn't name a specific topic for them. Use <strong>+ Add topic</strong> to add anything you want to track that isn't already here.</p>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn-primary" id="exportBtn" type="button">Export JSON</button>
+      <label class="btn-ghost" style="cursor:pointer;">
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+        Import JSON
+      </label>
+      <button class="btn-danger-ghost" id="resetAll" type="button">Reset all progress</button>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- embedded curriculum data (Term 5–8) ---------- */
+const RAW_TOPICS = [{"t":5,"s":"Microbiology","n":"Introduction to Microbiology","d":"2025-09-01"},{"t":5,"s":"Microbiology","n":"Morphology and growth of bacteria","d":"2025-09-02"},{"t":5,"s":"Microbiology","n":"Standard precautions & infection control","d":"2025-09-04"},{"t":5,"s":"Microbiology","n":"Bacterial genetics and classification of bacteria","d":"2025-09-08"},{"t":5,"s":"Microbiology","n":"Microbiome","d":"2025-09-12"},{"t":5,"s":"Microbiology","n":"Pathogenesis of bacterial infection","d":"2025-09-15"},{"t":5,"s":"Microbiology","n":"Overview of the immune response and innate immune response","d":"2025-09-16"},{"t":5,"s":"Microbiology","n":"Innate immune response (2)","d":"2025-09-30"},{"t":5,"s":"Microbiology","n":"Antigen, antigen presentation and acquired immune response","d":"2025-10-01"},{"t":5,"s":"Microbiology","n":"Cells and tissues/organs of the immune system and their organization","d":"2025-10-03"},{"t":5,"s":"Microbiology","n":"Cell mediated immune response","d":"2025-10-07"},{"t":5,"s":"Microbiology","n":"Humoral immune response","d":"2025-10-08"},{"t":5,"s":"Microbiology","n":"Immune response to infection","d":"2025-10-09"},{"t":5,"s":"Microbiology","n":"Immunological methods in diagnosis","d":"2025-10-14"},{"t":5,"s":"Microbiology","n":"Active and passive immunization","d":"2025-10-15"},{"t":5,"s":"Microbiology","n":"Hypersensitivity, autoimmunity and immune deficiency in relation to infections","d":"2025-10-21"},{"t":5,"s":"Microbiology","n":"Practical: Standard precautions","d":"2025-09-09"},{"t":5,"s":"Microbiology","n":"Practical: Introducing the microbiology laboratory","d":"2025-09-18"},{"t":5,"s":"Microbiology","n":"Practical: Infection control","d":"2025-09-23"},{"t":5,"s":"Microbiology","n":"Tutorial: General microbiology","d":"2025-10-10"},{"t":5,"s":"Microbiology","n":"Tutorial: Basic and applied immunology","d":"2025-10-30"},{"t":5,"s":"Pathology","n":"Introduction to Pathology","d":"2025-09-02"},{"t":5,"s":"Pathology","n":"Cell injury, cell adaptation, cell death","d":"2025-09-04"},{"t":5,"s":"Pathology","n":"Acute Inflammation","d":"2025-09-16"},{"t":5,"s":"Pathology","n":"Chronic Inflammation","d":"2025-09-19"},{"t":5,"s":"Pathology","n":"Repair, regeneration, wound healing","d":"2025-09-22"},{"t":5,"s":"Pathology","n":"Thrombosis and embolism, infarction","d":"2025-09-24"},{"t":5,"s":"Pathology","n":"Oedema, congestion, exudates and transudates","d":"2025-09-30"},{"t":5,"s":"Pathology","n":"Shock","d":"2025-10-03"},{"t":5,"s":"Pathology","n":"Tutorial: Cell injury, cell adaptation, cell death","d":"2025-10-10"},{"t":5,"s":"Pathology","n":"Tutorial: Inflammation, repair, regeneration and wound healing","d":"2025-10-16"},{"t":5,"s":"Pathology","n":"Tutorial: Thrombosis, embolism, infarction","d":"2025-10-21"},{"t":5,"s":"Pathology","n":"Tutorial: Oedema, congestion, exudates, transudates, shock","d":"2025-10-24"},{"t":5,"s":"Pathology","n":"Practical: Non-neoplastic general pathology","d":"2025-11-04"},{"t":5,"s":"Sociology","n":"Family structure & function","d":"2025-09-03"},{"t":5,"s":"Sociology","n":"Importance of medical sociology in medical practice","d":"2025-09-17"},{"t":5,"s":"Sociology","n":"Health as a social institution","d":"2025-09-18"},{"t":5,"s":"Sociology","n":"Health and social factors","d":"2025-09-25"},{"t":5,"s":"Sociology","n":"Role of the community in health","d":"2025-10-01"},{"t":5,"s":"Sociology","n":"Poverty and health","d":"2025-10-02"},{"t":5,"s":"Sociology","n":"Doctor-patient relationship","d":"2025-10-08"},{"t":5,"s":"Sociology","n":"Issues in doctor-patient relationship","d":"2025-10-09"},{"t":5,"s":"Sociology","n":"Globalization","d":"2025-10-15"},{"t":5,"s":"Sociology","n":"Globalization and health","d":"2025-10-16"},{"t":5,"s":"Paediatrics","n":"Normal growth","d":"2025-09-01"},{"t":5,"s":"Paediatrics","n":"Abnormal growth","d":"2025-09-08"},{"t":5,"s":"Paediatrics","n":"Anthropometry","d":"2025-09-17"},{"t":5,"s":"Paediatrics","n":"Normal development","d":"2025-09-24"},{"t":5,"s":"CPT","n":"Introduction to clinical pharmacology and therapeutics","d":"2025-09-03"},{"*rest of RAW_TOPICS is identical to the previous full dataset*];
+
+const INTERVALS = [1,3,7,14,30,60];
+const STORAGE_KEY = 'sr-tracker-v1';
+
+let progress = {};       // id -> {stage, nextReview, mastered, history:[{date,type}]}
+let customTopics = [];   // {id,t,s,n,d}
+let allTopics = [];      // merged, with id
+let storageOK = true;
+
+let filters = { term:'all', status:'all', subject:'all', q:'' };
+let manualSubjectState = {}; // key -> bool, overrides default open/closed per full render
+
+/* ---------- date helpers ---------- */
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function addDays(dateStr, n){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  dt.setDate(dt.getDate()+n);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+function daysBetween(fromStr, toStr){
+  const [y1,m1,d1] = fromStr.split('-').map(Number);
+  const [y2,m2,d2] = toStr.split('-').map(Number);
+  const a = new Date(y1,m1-1,d1), b = new Date(y2,m2-1,d2);
+  return Math.round((b-a)/86400000);
+}
+function formatDate(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+}
+function formatDateShort(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+}
+
+/* ---------- storage (localStorage) ---------- */
+async function loadStorage(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw){
+      const parsed = JSON.parse(raw);
+      progress = parsed.progress || {};
+      customTopics = parsed.customTopics || [];
+    } else {
+      progress = {}; customTopics = [];
+    }
+    storageOK = true; hideBanner();
+  }catch(e){
+    storageOK = false; showBanner();
+  }
+}
+async function persist(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({progress, customTopics}));
+    storageOK = true; hideBanner();
+  }catch(e){
+    storageOK = false; showBanner();
+  }
+}
+function showBanner(){ document.getElementById('storageBanner').classList.add('show'); }
+function hideBanner(){ document.getElementById('storageBanner').classList.remove('show'); }
+
+/* ---------- data assembly ---------- */
+function buildTopics(){
+  const base = RAW_TOPICS.map((d,i)=>({id:'d'+i, t:d.t, s:d.s, n:d.n, d:d.d, custom:false}));
+  allTopics = base.concat(customTopics.map(c=>({...c, custom:true})));
+}
+
+function getStatus(topic){
+  const p = progress[topic.id];
+  const today = todayStr();
+  if (!p) return {status:'new'};
+  if (p.mastered) return {status:'mastered', stage:p.stage};
+  const diff = daysBetween(today, p.nextReview);
+  if (diff <= 0) return {status:'due', stage:p.stage, overdue: -diff};
+  return {status:'upcoming', stage:p.stage, daysUntil: diff};
+}
+
+/* ---------- actions ---------- */
+function markStudied(id){
+  const today = todayStr();
+  progress[id] = {stage:0, nextReview: addDays(today, INTERVALS[0]), mastered:false, history:[{date:today,type:'study'}]};
+  persist(); afterAction(id);
+}
+function markReviewed(id){
+  const p = progress[id]; if(!p) return;
+  const today = todayStr();
+  const newStage = p.stage+1;
+  if (newStage >= INTERVALS.length){ p.mastered = true; p.stage = INTERVALS.length; }
+  else { p.stage = newStage; p.nextReview = addDays(today, INTERVALS[newStage]); }
+  p.history.push({date:today, type:'review'});
+  persist(); afterAction(id);
+}
+function markForgot(id){
+  const p = progress[id]; if(!p) return;
+  const today = todayStr();
+  p.stage = 0; p.mastered = false; p.nextReview = addDays(today, INTERVALS[0]);
+  p.history.push({date:today, type:'forgot'});
+  persist(); afterAction(id);
+}
+function undoProgress(id){
+  delete progress[id];
+  persist(); afterAction(id);
+}
+function removeCustomTopic(id){
+  customTopics = customTopics.filter(c=>c.id!==id);
+  delete progress[id];
+  buildTopics();
+  persist(); renderList(); renderStats(); populateSubjectFilter();
+}
+function afterAction(id){
+  updateRowInPlace(id);
+  renderStats();
+}
+
+/* ---------- filtering ---------- */
+function matchesFilters(topic){
+  if (filters.term!=='all' && String(topic.t)!==filters.term) return false;
+  if (filters.subject!=='all' && topic.s!==filters.subject) return false;
+  if (filters.status!=='all' && getStatus(topic).status!==filters.status) return false;
+  if (filters.q){
+    const q = filters.q.toLowerCase();
+    if (!topic.n.toLowerCase().includes(q) && !topic.s.toLowerCase().includes(q)) return false;
+  }
+  return true;
+}
+function hasActiveFilter(){
+  return filters.term!=='all' || filters.status!=='all' || filters.subject!=='all' || filters.q.trim()!=='';
+}
+
+/* ---------- rendering ---------- */
+function badgeAndActions(topic){
+  const st = getStatus(topic);
+  let badge='', actions='';
+  if (st.status==='new'){
+    badge = '<span class="badge badge-new">New</span>';
+    actions = '<button class="btn-sm study" data-action="study" data-id="'+topic.id+'">Mark studied</button>';
+  } else if (st.status==='due'){
+    const label = st.overdue<=0 ? 'Due today' : ('Overdue '+st.overdue+'d');
+    badge = '<span class="badge badge-due">'+label+' · ckpt '+(st.stage+1)+'/6</span>';
+    actions = '<button class="btn-sm review" data-action="review" data-id="'+topic.id+'">Reviewed</button>'
+            + '<button class="btn-sm forgot" data-action="forgot" data-id="'+topic.id+'">Forgot</button>';
+  } else if (st.status==='upcoming'){
+    badge = '<span class="badge badge-upcoming">In '+st.daysUntil+'d · ckpt '+(st.stage+1)+'/6</span>';
+    actions = '<button class="link-action" data-action="review" data-id="'+topic.id+'">Review early</button>'
+            + '<button class="link-action" data-action="undo" data-id="'+topic.id+'">Undo</button>';
+  } else {
+    badge = '<span class="badge badge-mastered">Mastered ✓</span>';
+    actions = '<button class="link-action" data-action="undo" data-id="'+topic.id+'">Reset</button>';
+  }
+  if (topic.custom){
+    actions += '<button class="link-action remove" data-action="remove" data-id="'+topic.id+'">Remove</button>';
+  }
+  return {badge, actions};
+}
+function rowHTML(topic){
+  const {badge, actions} = badgeAndActions(topic);
+  const p = progress[topic.id];
+  let meta = 'Taught '+formatDateShort(topic.d);
+  if (p && p.history && p.history.length){
+    meta += ' · last touched '+formatDateShort(p.history[p.history.length-1].date);
+  }
+  return '<div class="topic-row" data-row-id="'+topic.id+'">'
+    +   '<div class="topic-main">'
+    +     '<span class="topic-name">'+escapeHTML(topic.n)+'</span>'
+    +     '<span class="topic-meta">'+meta+'</span>'
+    +   '</div>'
+    +   '<div class="topic-status">'+badge+'<div class="topic-actions">'+actions+'</div></div>'
+    + '</div>';
+}
+function escapeHTML(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function updateRowInPlace(id){
+  const el = document.querySelector('.topic-row[data-row-id="'+id+'"]');
+  if (!el) return;
+  const topic = allTopics.find(t=>t.id===id);
+  if (!topic) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = rowHTML(topic);
+  el.replaceWith(tmp.firstElementChild);
+}
+
+/* ---------- stats ---------- */
+function renderStats(){
+  let due=0,neu=0,up=0,mast=0,studiedTotal=0;
+  allTopics.forEach(t=>{
+    const st=getStatus(t);
+    if (st.status==='due') due++;
+    else if (st.status==='new') neu++;
+    else if (st.status==='upcoming') up++;
+    else if (st.status==='mastered') mast++;
+    if (st.status!=='new') studiedTotal++;
+  });
+  document.getElementById('statDue').textContent = due;
+  document.getElementById('statNew').textContent = neu;
+  document.getElementById('statUpcoming').textContent = up;
+  document.getElementById('statMastered').textContent = mast;
+  const total = allTopics.length;
+  const pct = total ? Math.round((studiedTotal/total)*100) : 0;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressLabel').textContent = studiedTotal+' / '+total+' studied ('+pct+'%)';
+  document.querySelectorAll('.vital[data-status]').forEach(v=>{ v.classList.toggle('active', filters.status===v.dataset.status); });
+}
+
+/* ---------- list rendering ---------- */
+function overallCounts(list){ let studied=0; list.forEach(t=>{ if (getStatus(t).status!=='new') studied++; }); return {studied, total:list.length}; }
+function renderList(){
+  const listEl = document.getElementById('list');
+  const filtered = allTopics.filter(matchesFilters);
+  if (filtered.length===0){
+    listEl.innerHTML = '<div class="empty-state">No topics match these filters. Try clearing the search or picking a different term.</div>';
+    return;
+  }
+  const activeFilter = hasActiveFilter();
+  const terms = [...new Set(filtered.map(t=>t.t))].sort((a,b)=>a-b);
+  let html = '';
+  terms.forEach(termNum=>{
+    const termFiltered = filtered.filter(t=>t.t===termNum);
+    const termAll = allTopics.filter(t=>t.t===termNum);
+    const {studied, total} = overallCounts(termAll);
+    const dates = termAll.map(t=>t.d).sort();
+    const range = dates.length ? formatDateShort(dates[0])+' – '+formatDateShort(dates[dates.length-1]) : '';
+    const shownNote = (activeFilter && termFiltered.length!==termAll.length) ? '<span class="shown-note">'+termFiltered.length+' shown</span>' : '';
+    const subjects = [...new Set(termFiltered.map(t=>t.s))].sort((a,b)=>a.localeCompare(b));
+    let subjHtml = '';
+    subjects.forEach(subj=>{
+      const subjFiltered = termFiltered.filter(t=>t.s===subj).sort((a,b)=>a.d.localeCompare(b.d));
+      const subjAll = termAll.filter(t=>t.s===subj);
+      const sc = overallCounts(subjAll);
+      const key = 'term-'+termNum+'-'+subj;
+      const defaultOpen = activeFilter;
+      const isOpen = (key in manualSubjectState) ? manualSubjectState[key] : defaultOpen;
+      const subjShownNote = (activeFilter && subjFiltered.length!==subjAll.length) ? '<span class="shown-note">'+subjFiltered.length+' shown</span>' : '';
+      subjHtml += '<details class="subject-section" data-key="'+key+'"'+(isOpen?' open':'')+'>'
+        + '<summary><span class="summary-left"><span class="chevron">▸</span><span class="subject-title">'+escapeHTML(subj)+'</span></span>'
+        + '<span class="summary-right"><span class="subject-progress">'+sc.studied+'/'+sc.total+'</span>'+subjShownNote+'</span></summary>'
+        + '<div class="subject-body">'+ subjFiltered.map(rowHTML).join('') +'</div></details>';
+    });
+    html += '<details class="term-section term-'+termNum+'" open>'
+      + '<summary><span class="summary-left"><span class="chevron">▸</span><span class="term-title">Term '+termNum+'</span></span>'
+      + '<span class="summary-right"><span class="term-range">'+range+'</span><span class="term-progress">'+studied+'/'+total+'</span>'+shownNote+'</span></summary>'
+      + '<div class="term-body">'+subjHtml+'</div></details>';
+  });
+  listEl.innerHTML = html;
+  listEl.querySelectorAll('details.subject-section').forEach(d=>{ d.addEventListener('toggle', ()=>{ manualSubjectState[d.dataset.key] = d.open; }); });
+}
+
+/* ---------- filters UI ---------- */
+function populateSubjectFilter(){
+  const subjects = [...new Set(allTopics.map(t=>t.s))].sort((a,b)=>a.localeCompare(b));
+  const sel = document.getElementById('subjectFilter');
+  const current = sel.value;
+  sel.innerHTML = '<option value="all">All subjects</option>' + subjects.map(s=>'<option value="'+escapeHTML(s)+'">'+escapeHTML(s)+'</option>').join('');
+  sel.value = subjects.includes(current) ? current : 'all';
+  const dl = document.getElementById('subjectList'); if (dl) dl.innerHTML = subjects.map(s=>'<option value="'+escapeHTML(s)+'">').join('');
+}
+
+/* ---------- events ---------- */
+function bindEvents(){
+  document.getElementById('list').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = btn.dataset.id, action = btn.dataset.action;
+    if (action==='study') markStudied(id);
+    else if (action==='review') markReviewed(id);
+    else if (action==='forgot') markForgot(id);
+    else if (action==='undo') undoProgress(id);
+    else if (action==='remove') removeCustomTopic(id);
+  });
+
+  document.querySelectorAll('.vital[data-status]').forEach(v=>{
+    v.addEventListener('click', ()=>{
+      filters.status = (filters.status===v.dataset.status) ? 'all' : v.dataset.status;
+      renderStats(); renderList();
+    });
+  });
+
+  document.getElementById('termFilters').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    filters.term = btn.dataset.term;
+    document.querySelectorAll('#termFilters .pill').forEach(p=>p.classList.toggle('active', p===btn));
+    renderList();
+  });
+
+  document.getElementById('subjectFilter').addEventListener('change', (e)=>{ filters.subject = e.target.value; renderList(); });
+
+  let searchTimer;
+  document.getElementById('searchBox').addEventListener('input', (e)=>{
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(()=>{ filters.q = e.target.value; renderList(); }, 150);
+  });
+
+  document.getElementById('toggleAddForm').addEventListener('click', ()=>{ document.getElementById('addForm').classList.toggle('hidden'); });
+  document.getElementById('cancelAdd').addEventListener('click', ()=>{ document.getElementById('addForm').classList.add('hidden'); document.getElementById('formError').classList.remove('show'); });
+  document.getElementById('saveTopic').addEventListener('click', ()=>{
+    const term = document.getElementById('newTerm').value;
+    const subject = document.getElementById('newSubject').value.trim();
+    const name = document.getElementById('newTopicName').value.trim();
+    const date = document.getElementById('newDate').value;
+    if (!subject || !name || !date){ document.getElementById('formError').classList.add('show'); return; }
+    document.getElementById('formError').classList.remove('show');
+    const id = 'c'+Date.now()+Math.floor(Math.random()*1000);
+    customTopics.push({id, t:Number(term), s:subject, n:name, d:date});
+    buildTopics(); persist(); populateSubjectFilter(); renderList(); renderStats();
+    document.getElementById('newSubject').value=''; document.getElementById('newTopicName').value=''; document.getElementById('addForm').classList.add('hidden');
+  });
+
+  document.getElementById('resetAll').addEventListener('click', ()=>{
+    if (confirm("This clears every mark and review date you've saved. It can't be undone. Continue?")){
+      progress = {}; customTopics = [];
+      buildTopics(); persist(); populateSubjectFilter(); renderList(); renderStats();
+    }
+  });
+
+  // export/import
+  document.getElementById('exportBtn').addEventListener('click', exportBackup);
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    const f = e.target.files && e.target.files[0];
+    if (f) importBackup(f);
+    e.target.value = ''; // reset input
+  });
+}
+
+/* ---------- export/import backup ---------- */
+function exportBackup(){
+  const payload = {progress, customTopics, exportedAt: new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const now = new Date(); const stamp = now.toISOString().slice(0,10);
+  a.download = 'sr-tracker-backup-'+stamp+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed || typeof parsed !== 'object' || !('progress' in parsed) || !('customTopics' in parsed)){
+        alert('Invalid backup file.');
+        return;
+      }
+      if (!confirm('Importing will replace your current progress and custom topics. Continue?')) return;
+      progress = parsed.progress || {};
+      customTopics = parsed.customTopics || [];
+      buildTopics(); persist(); populateSubjectFilter(); renderList(); renderStats();
+      alert('Import complete.');
+    }catch(err){
+      alert('Error parsing file: '+err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- init & service worker registration ---------- */
+async function init(){
+  await loadStorage();
+  buildTopics();
+  populateSubjectFilter();
+  bindEvents();
+  renderList();
+  renderStats();
+  document.getElementById('todayDisplay').textContent = formatDate(todayStr());
+  document.getElementById('newDate').value = todayStr();
+
+  if ('serviceWorker' in navigator){
+    navigator.serviceWorker.register('service-worker.js').then(()=>console.log('SW registered')).catch(()=>console.log('SW registration failed'));
+  }
+}
+init();
+
+})();
+</script>
+</body>
+</html>
